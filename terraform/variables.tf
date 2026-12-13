@@ -58,7 +58,7 @@ variable "vms" {
     disco   = number # Tamaño del disco en GB
   }))
   default = {
-    "k3s-master"  = { id = 201, ip = "192.168.1.201", cores = 2, memoria = 4096, disco = 30 }
+    "k3s-master"  = { id = 201, ip = "192.168.1.210", cores = 2, memoria = 4096, disco = 30 }
     "k3s-worker1" = { id = 202, ip = "192.168.1.202", cores = 2, memoria = 4096, disco = 30 }
     "k3s-worker2" = { id = 203, ip = "192.168.1.203", cores = 2, memoria = 4096, disco = 30 }
   }

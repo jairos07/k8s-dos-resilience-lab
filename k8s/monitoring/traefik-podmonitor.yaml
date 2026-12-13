@@ -1,0 +1,15 @@
+# PodMonitor: indica a Prometheus que recoja las métricas de los pods de Traefik
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  # Pods de Traefik (identificados por su etiqueta)
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  # Puerto "metrics" (9100) donde Traefik publica sus métricas en formato Prometheus
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics

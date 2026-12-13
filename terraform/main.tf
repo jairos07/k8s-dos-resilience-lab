@@ -6,7 +6,7 @@ resource "proxmox_virtual_environment_vm" "k3s" {
   name      = each.key                   # Nombre: k3s-master, k3s-worker1...
   node_name = var.nodo_proxmox           # Nodo de Proxmox (pve)
   vm_id     = each.value.id              # ID: 201, 202, 203
-  tags      = ["k3s", "terraform"]       # Etiquetas visibles en la web de Proxmox
+  tags      = [each.value.rol, "terraform"]       # Etiquetas visibles en la web de Proxmox
 
   # Si hay que borrar la VM, apagarla a la fuerza en vez de esperar un apagado limpio
   stop_on_destroy = true

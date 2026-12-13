@@ -45,10 +45,10 @@ variable "ssh_public_key_path" {
   default = "~/.ssh/id_ed25519.pub"
 }
 
-# ---------- VMs del clúster ----------
+# ---------- VMs del laboratorio ----------
 
 # Mapa con las VMs a crear: nombre => sus características
-# Para añadir o quitar un nodo basta con editar esta lista
+# Para añadir o quitar una VM basta con editar esta lista
 variable "vms" {
   type = map(object({
     id      = number # ID de la VM en Proxmox
@@ -56,10 +56,13 @@ variable "vms" {
     cores   = number # Núcleos de CPU
     memoria = number # RAM en MB
     disco   = number # Tamaño del disco en GB
+    rol     = string # Etiqueta en Proxmox: "k3s" o "atacante"
   }))
   default = {
-    "k3s-master"  = { id = 201, ip = "192.168.1.210", cores = 2, memoria = 4096, disco = 30 }
-    "k3s-worker1" = { id = 202, ip = "192.168.1.202", cores = 2, memoria = 4096, disco = 30 }
-    "k3s-worker2" = { id = 203, ip = "192.168.1.203", cores = 2, memoria = 4096, disco = 30 }
+    "k3s-master"  = { id = 201, ip = "192.168.1.210", cores = 2, memoria = 4096, disco = 30, rol = "k3s" }
+    "k3s-worker1" = { id = 202, ip = "192.168.1.202", cores = 2, memoria = 4096, disco = 30, rol = "k3s" }
+    "k3s-worker2" = { id = 203, ip = "192.168.1.203", cores = 2, memoria = 4096, disco = 30, rol = "k3s" }
+    # VM desde la que se lanzan las pruebas de ataque (fuera del clúster)
+    "atacante"    = { id = 204, ip = "192.168.1.230", cores = 2, memoria = 2048, disco = 20, rol = "atacante" }
   }
 }

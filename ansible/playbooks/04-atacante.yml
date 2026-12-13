@@ -1,0 +1,34 @@
+# Playbook 04: instalar las herramientas de prueba de carga/ataque en la VM atacante
+- name: Preparar la VM atacante
+  hosts: atacantes
+  become: true
+
+  tasks:
+    # Repositorio oficial de k6 (Grafana Labs), con su clave de firma
+    - name: Añadir el repositorio de k6
+      ansible.builtin.deb822_repository:
+        name: k6
+        types: deb
+        uris: https://dl.k6.io/deb
+        suites: stable
+        components: main
+        signed_by: https://dl.k6.io/key.gpg
+
+    # Instalar las herramientas (update_cache para leer el repositorio recién añadido)
+    - name: Instalar herramientas de ataque
+      ansible.builtin.apt:
+        name:
+          - k6             # HTTP flood (generador de carga programable)
+          - slowhttptest   # Slowloris (conexiones lentas)
+          - hping3         # SYN flood (capa 4)
+        state: present
+        update_cache: true
+
+    # Carpeta donde guardaremos los scripts de ataque
+    - name: Crear carpeta de escenarios
+      ansible.builtin.file:
+        path: /home/ubuntu/scenarios
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0755"

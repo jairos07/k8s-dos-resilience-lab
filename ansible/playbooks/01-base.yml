@@ -1,0 +1,44 @@
+# Playbook 01: preparación básica de todos los nodos del clúster
+- name: Preparar los nodos del clúster
+  hosts: all        # Se aplica a todas las máquinas del inventario
+  become: true      # Ejecutar como root (sudo)
+
+  tasks:
+    # Actualizar la lista de paquetes y todo el sistema
+    - name: Actualizar el sistema
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+        cache_valid_time: 3600   # No volver a descargar la lista si tiene menos de 1 hora
+
+    # Paquetes necesarios para el proyecto
+    - name: Instalar paquetes básicos
+      ansible.builtin.apt:
+        name:
+          - qemu-guest-agent   # Permite a Proxmox ver la IP y apagar la VM limpiamente
+          - curl               # Necesario para instalar k3s
+          - htop               # Monitorizar CPU/RAM durante las pruebas de ataque
+        state: present
+
+    # Leer la zona horaria actual (solo lectura: nunca marca "cambiado")
+    - name: Consultar la zona horaria actual
+      ansible.builtin.command: timedatectl show -p Timezone --value
+      register: zona
+      changed_when: false
+
+    # Cambiarla solo si no es la correcta (idempotencia: no repetir trabajo hecho)
+    # Importante para que las horas de los logs coincidan entre nodos y con Wazuh
+    - name: Poner zona horaria Europe/Madrid
+      ansible.builtin.command: timedatectl set-timezone Europe/Madrid
+      when: zona.stdout != "Europe/Madrid"
+
+    # Ubuntu crea este fichero cuando una actualización necesita reinicio
+    - name: Comprobar si hace falta reiniciar
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reinicio
+
+    # Reiniciar y esperar a que la VM vuelva antes de continuar
+    - name: Reiniciar si hace falta
+      ansible.builtin.reboot:
+      when: reinicio.stat.exists

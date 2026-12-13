@@ -1,0 +1,10 @@
+# Estado de Terraform: contiene IPs y datos sensibles de la infraestructura
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# Fichero con el token de la API de Proxmox: NUNCA debe subirse
+terraform.tfvars
+
+# Ficheros temporales de Ansible
+*.retry

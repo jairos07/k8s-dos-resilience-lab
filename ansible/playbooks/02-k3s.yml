@@ -1,0 +1,46 @@
+# Playbook 02: instalar el clúster k3s (1 master + 2 workers)
+
+# ---------- Parte 1: master ----------
+- name: Instalar k3s en el master
+  hosts: master
+  become: true
+
+  tasks:
+    # Script oficial de instalación de k3s en modo servidor.
+    # --disable servicelb: quitamos el balanceador por defecto porque usaremos MetalLB
+    # creates: si k3s ya está instalado, no repite la instalación (idempotencia)
+    - name: Instalar k3s en modo servidor
+      ansible.builtin.shell: curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server --disable servicelb" sh -
+      args:
+        creates: /usr/local/bin/k3s
+
+    # Esperar a que k3s genere el token que usarán los workers para unirse
+    - name: Esperar a que exista el token del clúster
+      ansible.builtin.wait_for:
+        path: /var/lib/rancher/k3s/server/node-token
+
+    # Leer el token y guardarlo en una variable (Ansible lo recibe codificado en base64)
+    - name: Leer el token del clúster
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      register: token_k3s
+
+# ---------- Parte 2: workers ----------
+- name: Unir los workers al clúster
+  hosts: workers
+  become: true
+
+  vars:
+    # Token leído del master (se decodifica el base64 y se quitan saltos de línea)
+    token: "{{ hostvars['k3s-master'].token_k3s.content | b64decode | trim }}"
+    # IP del master, tomada del inventario
+    master_ip: "{{ hostvars['k3s-master'].ansible_host }}"
+
+  tasks:
+    # Instalar k3s en modo agente apuntando al master (puerto 6443 = API de Kubernetes)
+    # no_log: evita que el token secreto aparezca en la salida de Ansible
+    - name: Instalar k3s en modo agente
+      ansible.builtin.shell: curl -sfL https://get.k3s.io | K3S_URL=https://{{ master_ip }}:6443 K3S_TOKEN={{ token }} sh -
+      args:
+        creates: /usr/local/bin/k3s
+      no_log: true

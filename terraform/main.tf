@@ -20,7 +20,7 @@ resource "proxmox_virtual_environment_vm" "k3s" {
   # QEMU Guest Agent desactivado de momento: la imagen cloud no lo trae instalado
   # y Terraform se quedaría esperándolo. Lo instalaremos con Ansible.
   agent {
-    enabled = false
+    enabled = true
   }
 
   # CPU: "host" pasa a la VM las instrucciones reales del procesador (mejor rendimiento)

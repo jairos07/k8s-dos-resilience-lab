@@ -1,0 +1,20 @@
+# Inventario de Ansible: lista de máquinas agrupadas por función
+all:
+  # Variables comunes a todas las máquinas
+  vars:
+    ansible_user: ubuntu          # Usuario creado por cloud-init
+
+  children:
+    # Grupo "master": el nodo que controla el clúster k3s
+    master:
+      hosts:
+        k3s-master:
+          ansible_host: 192.168.1.210
+
+    # Grupo "workers": los nodos donde se ejecutarán las aplicaciones
+    workers:
+      hosts:
+        k3s-worker1:
+          ansible_host: 192.168.1.202
+        k3s-worker2:
+          ansible_host: 192.168.1.203

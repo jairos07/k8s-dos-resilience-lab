@@ -1,6 +1,8 @@
+# ---------- Conexión con Proxmox ----------
+
 # URL de la API de Proxmox
 variable "proxmox_endpoint" {
-  description = "URL de la API de Proxmox, ej: https://192.168.1.100:8006/"
+  description = "URL de la API de Proxmox"
   type        = string
 }
 
@@ -9,4 +11,55 @@ variable "proxmox_api_token" {
   description = "Token en formato usuario@realm!id=secreto"
   type        = string
   sensitive   = true
+}
+
+# ---------- Datos del homelab ----------
+
+# Nombre del nodo de Proxmox donde se crean las VMs
+variable "nodo_proxmox" {
+  type    = string
+  default = "pve"
+}
+
+# ID de la plantilla cloud-init que vamos a clonar
+variable "plantilla_id" {
+  type    = number
+  default = 9000
+}
+
+# Almacenamiento donde se guardan los discos de las VMs
+variable "datastore" {
+  type    = string
+  default = "Storage"
+}
+
+# Puerta de enlace (router) de la LAN, también usada como DNS
+variable "gateway" {
+  type    = string
+  default = "192.168.1.1"
+}
+
+# Ruta de tu clave SSH pública (se inyecta en las VMs para entrar sin contraseña)
+variable "ssh_public_key_path" {
+  type    = string
+  default = "~/.ssh/id_ed25519.pub"
+}
+
+# ---------- VMs del clúster ----------
+
+# Mapa con las VMs a crear: nombre => sus características
+# Para añadir o quitar un nodo basta con editar esta lista
+variable "vms" {
+  type = map(object({
+    id      = number # ID de la VM en Proxmox
+    ip      = string # IP fija
+    cores   = number # Núcleos de CPU
+    memoria = number # RAM en MB
+    disco   = number # Tamaño del disco en GB
+  }))
+  default = {
+    "k3s-master"  = { id = 201, ip = "192.168.1.201", cores = 2, memoria = 4096, disco = 30 }
+    "k3s-worker1" = { id = 202, ip = "192.168.1.202", cores = 2, memoria = 4096, disco = 30 }
+    "k3s-worker2" = { id = 203, ip = "192.168.1.203", cores = 2, memoria = 4096, disco = 30 }
+  }
 }

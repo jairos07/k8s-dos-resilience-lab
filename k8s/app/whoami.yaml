@@ -1,0 +1,77 @@
+# Namespace propio para la app de prueba (separada de los componentes del sistema)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+# Deployment: define la app y cuántas copias (réplicas) deben estar siempre funcionando
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whoami
+  namespace: demo
+spec:
+  replicas: 3                  # 3 copias: si una cae, las otras siguen atendiendo
+  selector:
+    matchLabels:
+      app: whoami
+  template:
+    metadata:
+      labels:
+        app: whoami
+    spec:
+      # Repartir las réplicas entre nodos distintos (alta disponibilidad real)
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: whoami
+      containers:
+        - name: whoami
+          image: traefik/whoami   # Responde con el nombre del pod que atiende la petición
+          ports:
+            - containerPort: 80
+          # Recursos: "requests" es lo reservado, "limits" el máximo permitido.
+          # Necesarios para el autoescalado (HPA) de la fase 4 y para que un ataque
+          # no deje sin recursos al nodo entero.
+          resources:
+            requests:
+              cpu: 50m           # 0,05 núcleos
+              memory: 32Mi
+            limits:
+              cpu: 200m          # 0,2 núcleos como máximo por pod
+              memory: 64Mi
+---
+# Service: una dirección interna fija que reparte el tráfico entre las réplicas
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami
+  namespace: demo
+spec:
+  selector:
+    app: whoami
+  ports:
+    - port: 80
+      targetPort: 80
+---
+# Ingress: regla para Traefik ("lo que llegue a / envíalo al servicio whoami")
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: whoami
+  namespace: demo
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: whoami
+                port:
+                  number: 80

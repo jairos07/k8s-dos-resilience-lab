@@ -1,0 +1,36 @@
+# Configuración de kube-prometheus-stack adaptada al laboratorio
+
+grafana:
+  # Usuario y contraseña desde el Secret "grafana-admin" (nunca en el repo)
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  # Exponer Grafana con una IP fija de MetalLB
+  service:
+    type: LoadBalancer
+    annotations:
+      metallb.io/loadBalancerIPs: 192.168.1.221
+
+prometheus:
+  prometheusSpec:
+    # Guardar 7 días de métricas (suficiente para comparar antes/después)
+    retention: 7d
+    # Recoger métricas de cualquier namespace (lo necesitaremos para Traefik)
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+
+# Las alertas las haremos con Grafana en la fase 5
+alertmanager:
+  enabled: false
+
+# k3s no expone estos componentes como un Kubernetes estándar:
+# se desactivan para evitar alertas falsas de "componente caído"
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeEtcd:
+  enabled: false
